@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy New Year 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Quicksand:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#150d2b;color:#f4eefc;font-family:Quicksand,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+h1,h2,.hand{font-family:Caveat,cursive;color:#ffd98a;font-weight:700}
+h1{font-size:2.6rem;line-height:1.1}h2{font-size:2.4rem}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.screen{display:none;position:relative;z-index:1;min-height:100vh;max-width:480px;margin:0 auto;padding:28px 20px 90px;text-align:center}
+.screen.on{display:flex;flex-direction:column;align-items:center;animation:fade .8s}
+@keyframes fade{from{opacity:0}}
+.sub{color:#b9acd6;margin:6px 0 20px;font-size:.95rem}
+button,.btn{font:700 1rem Quicksand,sans-serif;border:0;border-radius:40px;padding:13px 26px;cursor:pointer;background:linear-gradient(135deg,#ff8fb1,#e4528a);color:#fff;text-decoration:none;display:inline-block}
+button:disabled{opacity:.5}
+button.ghost{background:transparent;border:1px solid #ffd98a88;color:#ffd98a}
+.card{width:100%;background:#241844;border:1px solid #ffffff1c;border-radius:18px;padding:16px;margin-bottom:14px;text-align:left}
+label{display:block;font-size:.85rem;color:#cbbfe6;margin:8px 0 4px}
+input,textarea{width:100%;font:500 1rem Quicksand,sans-serif;color:#fff;background:#160e30;border:1px solid #ffffff26;border-radius:10px;padding:11px}
+textarea{resize:vertical}
+input[type=file]{font-size:.85rem}
+.thumb{display:none;width:90px;height:90px;object-fit:cover;border-radius:10px;margin-top:8px}
+.err{color:#ff9d9d;font-size:.9rem;margin:10px 0;min-height:1.2em}
+/* path */
+#journey{padding:14px 0 0}
+#journey svg{width:100%;height:calc(100vh - 80px);height:calc(100dvh - 80px)}
+/* new year */
+#party{justify-content:center}
+.pill{border:1px solid #ffd98a66;background:#2a1b4dcc;border-radius:30px;padding:8px 18px;letter-spacing:2px;font-size:.8rem;margin-bottom:24px}
+.pop{font-size:4.6rem;animation:pop 1s 1s both cubic-bezier(.2,1.6,.4,1);text-shadow:0 0 30px #ffb34788}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+.later{animation:fade 1s 2.8s both}
+/* memories */
+.swipe{display:flex;gap:14px;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 9% 16px;scrollbar-width:none;cursor:grab}
+.swipe::-webkit-scrollbar{display:none}
+.polaroid{flex:0 0 100%;scroll-snap-align:center;background:#f7f0e3;padding:12px 12px 36px;border-radius:6px;box-shadow:0 10px 24px #0009}
+.polaroid img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;pointer-events:none}
+.dots{display:flex;gap:8px;margin:4px 0 24px}.dots i{width:8px;height:8px;border-radius:50%;background:#ffffff40}.dots i.on{background:#ffd98a}
+/* letter */
+.env{position:relative;width:100%;max-width:360px;height:230px;margin-top:40px;background:#3b2466;border:1px solid #ffffff30;border-radius:10px;perspective:900px}
+.env svg{position:absolute;inset:0;width:100%;height:100%}
+.flap{position:absolute;left:0;top:0;width:100%;height:58%;background:#4a2f7d;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .8s,opacity .4s .4s}
+.env.open .flap{transform:rotateX(180deg);opacity:0}
+.seal{position:absolute;left:50%;top:58%;translate:-50% -50%;width:74px;height:74px;padding:0;border-radius:50%;font-size:2rem;border:3px solid #ffd98a;z-index:2;animation:beat 1.4s infinite}
+@keyframes beat{50%{scale:1.1}}
+.env.open .seal{display:none}
+.paper{display:none;width:100%;background:#fbf5e8;color:#3a2b52;border-radius:10px;padding:26px 22px;margin:20px 0;text-align:left;font:500 1.5rem/1.4 Caveat,cursive;white-space:pre-wrap;box-shadow:0 14px 40px #000a;animation:rise .8s}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+/* heart + pay */
+#heart{justify-content:flex-end;min-height:100vh}
+#heartText{margin-top:54vh}
+#pay,#shared{display:none;margin-top:24px;text-align:center}
+.price{font-size:2.6rem;font-weight:700;color:#ffd98a}.price s{font-size:1.2rem;color:#8f81b0;margin-right:8px}
+.row{display:flex;gap:8px;margin:12px 0}.row button{padding:10px 16px}
+.row input{text-transform:uppercase}
+#mute{position:fixed;right:14px;bottom:14px;z-index:6;width:46px;height:46px;padding:0;display:none}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas><canvas id="fx"></canvas>
+<audio id="song" src="song.mp3" loop preload="auto"></audio>
+<button id="mute" class="ghost" aria-label="Music on or off">♫</button>
+
+<section class="screen" id="form">
+  <h1>Make a New Year surprise</h1>
+  <p class="sub">2 or 3 photos, 2 names, 1 big message ✨</p>
+  <form id="f">
+    <div class="card">
+      <label for="from">Your name</label><input id="from" required maxlength="40">
+      <label for="to">Their name</label><input id="to" required maxlength="40">
+    </div>
+    <div id="photos"></div>
+    <div class="card">
+      <label for="letter">Your message</label>
+      <textarea id="letter" rows="10" maxlength="1500" required></textarea>
+      <p style="margin-top:10px"><button type="button" class="ghost" id="ai">✨ Write it for me</button></p>
+      <p class="sub" id="aiNote" style="margin:8px 0 0"></p>
+    </div>
+    <p class="err" id="formErr" role="alert"></p>
+    <button id="go">Create the surprise 🎆</button>
+  </form>
+</section>
+
+<section class="screen" id="gate">
+  <div style="margin:auto"><h1>A surprise for <span class="toName"></span> 💌</h1>
+  <p class="sub" id="gateSub">Turn your sound on</p><button id="begin">Tap to begin</button></div>
+</section>
+
+<section class="screen" id="journey">
+  <h1 style="font-size:2rem">A little journey together...</h1>
+  <svg viewBox="0 0 400 760" preserveAspectRatio="xMidYMid meet">
+    <defs><radialGradient id="glow"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></radialGradient></defs>
+    <circle id="halo" cx="200" cy="130" r="110" fill="url(#glow)"/>
+    <path id="road" d="M330 800 C390 640 330 590 230 530 C130 470 120 430 170 340 C215 260 200 230 200 180" fill="none" stroke="#f3dcae" stroke-width="66"/>
+    <use href="#road"/>
+    <path d="M330 800 C390 640 330 590 230 530 C130 470 120 430 170 340 C215 260 200 230 200 180" fill="none" stroke="#6b3f9e" stroke-width="58"/>
+    <path d="M330 800 C390 640 330 590 230 530 C130 470 120 430 170 340 C215 260 200 230 200 180" fill="none" stroke="#e9dcff" stroke-width="2" stroke-dasharray="12 14"/>
+    <path d="M140 185 V100 Q140 55 200 55 T260 100 V185" fill="none" stroke="#ffe3a6" stroke-width="5" stroke-linecap="round"/>
+    <g font-family="Caveat,cursive" font-weight="700" fill="#ffd98a" font-size="30" text-anchor="middle">
+      <rect x="145" y="24" width="110" height="44" rx="22" fill="#241844" stroke="#ffe3a6"/><text x="200" y="56">2027</text>
+      <rect x="120" y="702" width="110" height="44" rx="22" fill="#241844" stroke="#ffe3a6"/><text x="175" y="734">2026</text>
+    </g>
+    <g id="me" font-size="14" font-weight="700" text-anchor="middle"><rect x="-24" y="-13" width="48" height="26" rx="13" fill="#ff8fb1"/><text y="5" fill="#2a1240">Me</text></g>
+    <g id="you" font-size="14" font-weight="700" text-anchor="middle"><rect x="-24" y="-13" width="48" height="26" rx="13" fill="#ffd98a"/><text y="5" fill="#2a1240">You</text></g>
+  </svg>
+</section>
+
+<section class="screen" id="party">
+  <div class="pill">✨ WELCOME 2027</div>
+  <h1 class="pop">Happy<br>New Year!</h1>
+  <h2 class="later toName"></h2>
+  <p class="later" style="margin-top:30px"><button data-go="memories">See our memories →</button></p>
+</section>
+
+<section class="screen" id="memories">
+  <h1>Cute Memories</h1>
+  <p class="sub">A few moments I never want to forget ♡</p>
+  <div class="swipe" id="cards"></div>
+  <div class="dots" id="dots"></div>
+  <p class="sub" style="margin-top:-12px">Swipe ⟷</p>
+  <button data-go="letterScreen">A letter for you →</button>
+</section>
+
+<section class="screen" id="letterScreen">
+  <h1>A Letter for You</h1>
+  <p class="sub">Tap the heart seal to open your letter</p>
+  <div class="env" id="env">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100 L50 50 L100 100 M0 0 L50 50 L100 0" fill="none" stroke="#ffffff33" vector-effect="non-scaling-stroke"/></svg>
+    <div class="flap"></div>
+    <button class="seal" id="seal" aria-label="Open letter">♥</button>
+  </div>
+  <div class="paper" id="paper"></div>
+  <button data-go="heart" id="afterLetter" style="display:none">One last thing →</button>
+</section>
+
+<section class="screen" id="heart">
+  <div id="heartText"><h2>Happy New Year, <span class="toName"></span></h2><p class="sub">With love, <span id="fromName"></span></p></div>
+  <div class="card" id="pay">
+    <h2>Buy your link for <span class="toName"></span></h2>
+    <div class="price" id="price">₹99</div>
+    <div class="row"><input id="code" placeholder="Discount code" maxlength="30"><button type="button" class="ghost" id="apply">Apply</button></div>
+    <p class="err" id="payErr" role="alert"></p>
+    <button id="payBtn">Buy now ₹99</button>
+  </div>
+  <div class="card" id="shared">
+    <h2>Your link 🎉</h2>
+    <input id="link" readonly style="margin:12px 0">
+    <button id="copy">Copy link</button> <a class="btn" id="wa" target="_blank" rel="noopener">WhatsApp</a>
+  </div>
+  <p style="margin-top:20px"><button class="ghost" id="replay">Watch again ↻</button></p>
+</section>
+
+<script>
+/* ===== SETTINGS ===== */
+window.SUPABASE = {
+  url: 'https://yuojyomsrivfwpyzewhj.supabase.co',
+  key: 'sb_publishable_S8CGulSzKL9zN8x0egLslg_t2JHxCGp',
+  bucket: 'newyear'
+};
+const RAZORPAY_KEY_ID = ' ';
+/* ==================== */
+const $ = id => document.getElementById(id);
+const S = window.SUPABASE;
+let data = null, greetingId = null, isRecipient = false, paidLink = '', timer;
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('ny2027')) || {}; } catch { return {}; } },
+  set(v) { try { localStorage.setItem('ny2027', JSON.stringify({ ...this.get(), ...v })); } catch {} }
+};
+
+async function db(fn, args) {
+  const r = await fetch(`${S.url}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: S.key, Authorization: 'Bearer ' + S.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args)
+  });
+  const t = await r.text(), j = t ? JSON.parse(t) : null;
+  if (!r.ok) throw new Error(j?.message || 'Database error');
+  return j;
+}
+
+/* ---------- screens ---------- */
+function show(id) {
+  clearTimeout(timer);
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  scrollTo(0, 0);
+  fx.stop();
+  if (id === 'journey') journey();
+  if (id === 'party') fx.fireworks();
+  if (id === 'heart') heart();
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+
+/* ---------- music ---------- */
+const song = $('song');
+function playSong() { song.play().then(() => $('mute').style.display = 'block').catch(() => {}); }
+$('mute').onclick = () => { song.muted = !song.muted; $('mute').textContent = song.muted ? '🔇' : '♫'; };
+
+/* ---------- background stars + effects ---------- */
+function fit(c) {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  c.width = innerWidth * d; c.height = innerHeight * d;
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return x;
+}
+function drawStars() {
+  const x = fit($('stars'));
+  for (let i = 0; i < 90; i++) {
+    x.fillStyle = `rgba(255,255,255,${Math.random() * .5})`;
+    x.beginPath(); x.arc(Math.random() * innerWidth, Math.random() * innerHeight, Math.random() * 1.4, 0, 7); x.fill();
+  }
+}
+const fx = {
+  id: 0,
+  stop() { cancelAnimationFrame(this.id); const x = fit($('fx')); x.clearRect(0, 0, innerWidth, innerHeight); },
+  fireworks() {
+    const x = fit($('fx')), colors = ['#ffd98a', '#ff8fb1', '#8fd3ff', '#c4a1ff', '#fff'];
+    let sparks = [], rockets = [], next = 0;
+    const loop = t => {
+      if (t > next) {
+        next = t + 450;
+        rockets.push({ x: innerWidth * (.15 + Math.random() * .7), y: innerHeight, end: innerHeight * (.1 + Math.random() * .35), c: colors[Math.random() * 5 | 0] });
+      }
+      x.clearRect(0, 0, innerWidth, innerHeight);
+      rockets = rockets.filter(r => {
+        r.y -= 9;
+        x.fillStyle = r.c; x.fillRect(r.x - 1, r.y, 2, 12);
+        if (r.y > r.end) return true;
+        for (let i = 0; i < 80; i++) {
+          const a = i / 80 * 6.283, v = 1 + Math.random() * 4;
+          sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: r.c });
+        }
+        return false;
+      });
+      x.lineWidth = 2;
+      sparks = sparks.filter(p => {
+        p.x += p.vx; p.y += p.vy; p.vx *= .975; p.vy = p.vy * .975 + .035; p.life -= .012;
+        x.globalAlpha = Math.max(p.life, 0); x.strokeStyle = p.c;
+        x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * 3, p.y - p.vy * 3); x.stroke();
+        return p.life > 0;
+      });
+      x.globalAlpha = 1;
+      this.id = requestAnimationFrame(loop);
+    };
+    this.id = requestAnimationFrame(loop);
+  },
+  sparkleHeart(done) {
+    const x = fit($('fx')), N = 700, cx = innerWidth / 2, cy = innerHeight * .34;
+    const s = Math.min(innerWidth * .8, 380, innerHeight * .55) / 34;
+    const P = [...Array(N)].map((_, i) => {
+      let hx, hy;
+      if (i < N * .86) { // outline
+        const a = i / (N * .86) * 6.283;
+        hx = 16 * Math.sin(a) ** 3;
+        hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+      } else { hx = 0; hy = -5 + (i - N * .86) / (N * .14) * 22; } // line down the middle
+      return { sx: Math.random() * innerWidth, sy: Math.random() * innerHeight,
+        tx: cx + hx * s + (Math.random() - .5) * 9, ty: cy + (hy - 2) * s + (Math.random() - .5) * 9,
+        r: .6 + Math.random() * 1.8, d: Math.random() * 1500, p: Math.random() * 7,
+        c: ['#fff', '#ffc2d6', '#ff8fb1', '#ffe3a6'][i % 4] };
+    });
+    let t0, told = false;
+    const loop = t => {
+      t0 ??= t; const e = t - t0;
+      x.clearRect(0, 0, innerWidth, innerHeight);
+      x.save(); x.translate(0, -scrollY);
+      for (const p of P) {
+        const k = Math.min(Math.max((e - p.d) / 2800, 0), 1), m = 1 - (1 - k) ** 3;
+        x.globalAlpha = .65 + .35 * Math.sin(t / 250 + p.p);
+        x.fillStyle = p.c; x.beginPath();
+        x.arc(p.sx + (p.tx - p.sx) * m, p.sy + (p.ty - p.sy) * m, p.r, 0, 7); x.fill();
+      }
+      x.restore();
+      if (!told && e > 4600) { told = true; done(); }
+      this.id = requestAnimationFrame(loop);
+    };
+    this.id = requestAnimationFrame(loop);
+  }
+};
+drawStars();
+addEventListener('resize', drawStars);
+
+/* ---------- path ---------- */
+function journey() {
+  const road = $('road'), len = road.getTotalLength();
+  let t0;
+  const loop = t => {
+    t0 ??= t;
+    const k = Math.min((t - t0) / 6500, 1);
+    for (const [id, lag, side] of [['me', 0, -13], ['you', .02, 13]]) {
+      const p = road.getPointAtLength(len * Math.max(.1, .1 + .88 * k - lag));
+      $(id).setAttribute('transform', `translate(${p.x + side * (1 + k)},${p.y})`);
+    }
+    $('halo').setAttribute('r', 90 + 130 * k ** 3);
+    if (k < 1) fx.id = requestAnimationFrame(loop);
+    else timer = setTimeout(() => show('party'), 700);
+  };
+  fx.id = requestAnimationFrame(loop);
+}
+
+/* ---------- memories + letter ---------- */
+function fill() {
+  document.querySelectorAll('.toName').forEach(e => e.textContent = data.to);
+  $('fromName').textContent = data.from;
+  $('cards').replaceChildren(...data.photos.map((src, i) => {
+    const d = document.createElement('div'), img = new Image();
+    d.className = 'polaroid'; img.src = src; img.alt = 'Memory ' + (i + 1);
+    d.append(img); return d;
+  }));
+  $('cards').scrollLeft = 0;
+  $('dots').replaceChildren(...data.photos.map((_, i) => { const e = document.createElement('i'); if (!i) e.className = 'on'; return e; }));
+  $('paper').textContent = `Dear ${data.to},\n\n${data.letter}\n\n— ${data.from}`;
+  resetLetter();
+}
+function resetLetter() { $('env').classList.remove('open'); $('paper').style.display = 'none'; $('afterLetter').style.display = 'none'; }
+$('cards').onscroll = () => {
+  const c = $('cards'), max = c.scrollWidth - c.clientWidth, dots = [...$('dots').children];
+  const n = max ? Math.round(c.scrollLeft / max * (dots.length - 1)) : 0;
+  dots.forEach((d, i) => d.classList.toggle('on', i === n));
+};
+// mouse drag, so it also swipes on a computer
+let dragX = null;
+$('cards').onpointerdown = e => { if (e.pointerType === 'mouse') dragX = e.clientX; };
+addEventListener('pointerup', e => {
+  if (dragX === null) return;
+  const dx = e.clientX - dragX; dragX = null;
+  if (Math.abs(dx) > 40) $('cards').scrollBy({ left: -Math.sign(dx) * $('cards').clientWidth * .84, behavior: 'smooth' });
+});
+$('seal').onclick = () => {
+  $('env').classList.add('open');
+  setTimeout(() => { $('paper').style.display = 'block'; $('afterLetter').style.display = 'inline-block'; }, 800);
+};
+
+/* ---------- heart + payment ---------- */
+function heart() {
+  $('pay').style.display = 'none'; $('shared').style.display = 'none';
+  fx.sparkleHeart(() => {
+    if (isRecipient) return;
+    showPrice();
+    const card = $(paidLink ? 'shared' : 'pay');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  });
+}
+$('replay').onclick = () => { resetLetter(); playSong(); show('journey'); };
+
+const rupees = p => p % 100 ? (p / 100).toFixed(2) : String(p / 100);
+let price = 9900;
+const linkFor = id => `${location.href.split(/[?#]/)[0]}?g=${id}`;
+function showPrice() {
+  $('price').innerHTML = price < 9900 ? `<s>₹99</s>₹${rupees(price)}` : '₹99';
+  $('payBtn').textContent = price ? 'Buy now ₹' + rupees(price) : 'Get my link free';
+}
+function unlock() {
+  paidLink = linkFor(greetingId);
+  store.set({ link: paidLink });
+  $('link').value = paidLink;
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent('A New Year surprise for you 🎆 ' + paidLink);
+  $('pay').style.display = 'none';
+  $('shared').style.display = 'block';
+}
+async function applyCode(code) {
+  const r = await db('apply_coupon', { p_id: greetingId, p_code: code });
+  price = r.price; showPrice();
+  return r;
+}
+$('apply').onclick = async () => {
+  $('payErr').textContent = '';
+  try {
+    await save();
+    const r = await applyCode($('code').value);
+    if (!r.valid) $('payErr').textContent = 'That code is not valid';
+  } catch (e) { $('payErr').textContent = e.message; }
+};
+function loadCheckout() {
+  return new Promise((ok, no) => {
+    if (window.Razorpay) return ok();
+    const el = document.createElement('script');
+    el.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    el.onload = ok; el.onerror = () => { el.remove(); no(new Error('Could not load Razorpay. Check your internet.')); };
+    document.head.append(el);
+  });
+}
+$('payBtn').onclick = async () => {
+  $('payErr').textContent = '';
+  $('payBtn').disabled = true;
+  try {
+    await save();
+    if (!price) { $('payBtn').disabled = false; return unlock(); }
+    await loadCheckout();
+    const rz = new Razorpay({
+      key: RAZORPAY_KEY_ID, amount: price, currency: 'INR',
+      name: 'New Year Surprise', description: 'For ' + data.to, theme: { color: '#e4528a' },
+      handler: async res => {
+        try {
+          if (!await db('confirm_payment', { p_id: greetingId, p_payment_id: res.razorpay_payment_id })) throw new Error('Could not unlock');
+          unlock();
+        } catch (e) { $('payErr').textContent = e.message + '. Payment ID: ' + res.razorpay_payment_id; }
+      }
+    });
+    rz.on('payment.failed', r => $('payErr').textContent = r.error.description);
+    rz.open();
+  } catch (e) { $('payErr').textContent = e.message; }
+  $('payBtn').disabled = false;
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(paidLink); } catch { $('link').select(); document.execCommand('copy'); }
+  $('copy').textContent = 'Copied ✓';
+};
+
+/* ---------- form ---------- */
+const photos = [null, null, null];
+let saving = null;
+function save() {
+  if (greetingId) return Promise.resolve();
+  return saving ||= (async () => {
+    $('payErr').textContent = 'Saving your surprise…';
+    const id = uid(), list = photos.filter(Boolean);
+    await Promise.all(list.map((p, i) => upload(`${id}/${i + 1}.jpg`, p.blob)));
+    await db('create_greeting', { p_id: id, p_from: data.from, p_to: data.to, p_letter: data.letter, p_memories: list.map(() => '') });
+    greetingId = id; store.set({ greetingId: id, link: null });
+    $('payErr').textContent = '';
+  })().finally(() => saving = null);
+}
+for (let i = 0; i < 3; i++) {
+  $('photos').insertAdjacentHTML('beforeend', `<div class="card">
+    <label for="p${i}">Photo ${i + 1}${i < 2 ? '' : ' (optional)'}</label><input type="file" id="p${i}" accept="image/*" ${i < 2 ? 'required' : ''}>
+    <img class="thumb" id="t${i}" alt=""></div>`);
+  $('p' + i).onchange = async e => {
+    photos[i] = null; $('t' + i).style.display = 'none'; $('formErr').textContent = '';
+    if (!e.target.files[0]) return;
+    try {
+      photos[i] = await shrink(e.target.files[0]);
+      $('t' + i).src = photos[i].url; $('t' + i).style.display = 'block';
+    } catch { e.target.value = ''; $('formErr').textContent = 'That photo could not be read. Please use a JPG or PNG.'; }
+  };
+}
+async function shrink(file) {
+  const src = URL.createObjectURL(file), img = new Image();
+  img.src = src; await img.decode();
+  const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = img.width * k; c.height = img.height * k;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(src);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+  return { blob, url: URL.createObjectURL(blob) };
+}
+
+let round = 0;
+function readyMade(from, to) {
+  const letters = [
+    `As 2026 comes to an end, I wanted to stop for a moment and tell you how glad I am to have you in my life.\n\nThank you for the laughs that came out of nowhere, for the patience on my difficult days, and for all the small moments that made this year feel lighter. You may not always notice what you do for me, but I do.\n\nI hope 2027 brings you good health, big wins and many quiet, happy days. I hope you get closer to everything you have been wishing for, and that you never doubt how much you matter.\n\nI am cheering for you, today and always. Happy New Year, ${to}!`,
+    `Another year is turning, and you are one of the best parts of mine.\n\nThank you for listening when I needed it, for showing up, and for simply being you. So many of my good memories from this year have you somewhere in them, and I would not change that for anything.\n\nIn 2027 I wish you courage for everything you want to try, rest when you are tired, and joy in the things you love. May the hard days be short and the good ones stay with you for a long time.\n\nHere is to many more memories together. Happy New Year, ${to}!`
+  ];
+  return letters[round++ % 2];
+}
+$('ai').onclick = async () => {
+  const from = $('from').value.trim(), to = $('to').value.trim();
+  if (!from || !to) return void ($('aiNote').textContent = 'Enter both names first.');
+  $('letter').value = readyMade(from, to);
+  $('aiNote').textContent = 'Ready-made message added. Edit anything you like.';
+};
+
+const uid = () => crypto.randomUUID ? crypto.randomUUID() :
+  '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+async function upload(path, blob) {
+  const r = await fetch(`${S.url}/storage/v1/object/${S.bucket}/${path}`, {
+    method: 'POST', headers: { apikey: S.key, Authorization: 'Bearer ' + S.key, 'Content-Type': blob.type }, body: blob
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'Upload failed (' + r.status + ')');
+}
+const publicUrl = p => `${S.url}/storage/v1/object/public/${S.bucket}/${p}`;
+
+function start(d) { data = d; fill(); show('journey'); }
+
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const list = photos.filter(Boolean);
+  if (list.length < 2) return void ($('formErr').textContent = 'Please add at least 2 photos.');
+  greetingId = null; paidLink = ''; price = 9900; $('code').value = ''; $('payErr').textContent = '';
+  playSong();
+  start({ from: $('from').value.trim(), to: $('to').value.trim(), letter: $('letter').value.trim(), photos: list.map(p => p.url) });
+};
+
+/* ---------- opening ---------- */
+(async () => {
+  const g = new URLSearchParams(location.search).get('g');
+  if (!g) {
+    const id = store.get().greetingId;
+    if (id) try {
+      const r = await db('get_greeting', { p_id: id });
+      if (r && r.paid) {
+        data = { from: r.from, to: r.to, letter: r.letter,
+          photos: r.memories.map((_, i) => publicUrl(`${id}/${i + 1}.jpg`)) };
+        greetingId = id; fill(); unlock(); show('heart');
+        const a = document.createElement('a');
+        a.textContent = 'Make a new one'; a.href = '#'; a.style.color = '#ffd98a';
+        a.onclick = e => { e.preventDefault(); try { localStorage.removeItem('ny2027'); } catch {} location.reload(); };
+        return $('heart').append(a);
+      }
+    } catch {}
+    return show('form');
+  }
+  try {
+    const r = await db('get_greeting', { p_id: g });
+    if (!r) throw 0;
+    if (!r.paid) {
+      document.querySelector('#gate h1').textContent = 'Not unlocked yet';
+      $('gateSub').textContent = 'The payment for it has not been completed yet.';
+      $('begin').style.display = 'none';
+      return show('gate');
+    }
+    data = { from: r.from, to: r.to, letter: r.letter,
+      photos: r.memories.map((_, i) => publicUrl(`${g}/${i + 1}.jpg`)) };
+    isRecipient = true; fill(); show('gate');
+    $('begin').onclick = () => { playSong(); show('journey'); };
+  } catch {
+    document.querySelector('#gate h1').textContent = 'This link could not be opened';
+    $('gateSub').textContent = 'Please ask the sender for a new one.'; $('begin').style.display = 'none'; show('gate');
+  }
+})();
+</script>
+</body>
+</html>
