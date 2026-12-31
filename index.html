@@ -141,10 +141,10 @@ input[type=file]{font-size:.85rem}
   <div id="heartText"><h2>Happy New Year, <span class="toName"></span></h2><p class="sub">With love, <span id="fromName"></span></p></div>
   <div class="card" id="pay">
     <h2>Buy your link for <span class="toName"></span></h2>
-    <div class="price" id="price">₹99</div>
+    <div class="price" id="price"></div>
     <div class="row"><input id="code" placeholder="Discount code" maxlength="30"><button type="button" class="ghost" id="apply">Apply</button></div>
     <p class="err" id="payErr" role="alert"></p>
-    <button id="payBtn">Buy now ₹99</button>
+    <button id="payBtn"></button>
   </div>
   <div class="card" id="shared">
     <h2>Your link 🎉</h2>
@@ -162,6 +162,12 @@ window.SUPABASE = {
   bucket: 'newyear'
 };
 const RAZORPAY_KEY_ID = 'rzp_live_UIZSllCpHugCxm';
+const BASE_PRICE = 9900; // in paise, so 9900 = ₹99
+const COUPONS = {
+  NEWYEAR20: p => Math.round(p * .8), // 20% off
+  ONERUPEE:  () => 100,               // pay only ₹1
+  FREE100:   () => 0                  // 100% off
+};
 /* ==================== */
 const $ = id => document.getElementById(id);
 const S = window.SUPABASE;
@@ -193,10 +199,84 @@ function show(id) {
 }
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
 
-/* ---------- music ---------- */
+/* ---------- music: put song.mp3 in the same folder as index.html ---------- */
 const song = $('song');
-function playSong() { song.play().then(() => $('mute').style.display = 'block').catch(() => {}); }
-$('mute').onclick = () => { song.muted = !song.muted; $('mute').textContent = song.muted ? '🔇' : '♫'; };
+song.volume = .6;
+let muted = false;
+function playSong() {
+  unlockAudio();
+  $('mute').style.display = 'block';
+  song.play().catch(() => {}); // no song.mp3: cracker sounds still play
+}
+$('mute').onclick = () => {
+  muted = !muted;
+  song.muted = muted;
+  if (master) master.gain.value = muted ? 0 : 1;
+  $('mute').textContent = muted ? '🔇' : '♫';
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { song.dataset.was = song.paused ? '' : '1'; song.pause(); actx?.suspend(); }
+  else { if (song.dataset.was) song.play().catch(() => {}); actx?.resume(); }
+});
+
+/* ---------- sound effects (generated in the browser, no files needed) ---------- */
+let actx = null, master = null, noise = null;
+function unlockAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  if (!actx) {
+    actx = new AC();
+    const limit = actx.createDynamicsCompressor();
+    master = actx.createGain(); master.gain.value = muted ? 0 : 1;
+    master.connect(limit).connect(actx.destination);
+    noise = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (actx.state !== 'running') actx.resume();
+}
+// browsers allow sound only after a tap
+addEventListener('pointerdown', unlockAudio);
+addEventListener('click', unlockAudio);
+
+function envelope(t, peak, dur) {
+  const g = actx.createGain();
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + .008);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  g.connect(master);
+  return g;
+}
+function burst(t, type, freq, peak, dur) {
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter();
+  src.buffer = noise; f.type = type; f.frequency.value = freq;
+  src.connect(f).connect(envelope(t, peak, dur));
+  src.start(t, Math.random() * .5, dur);
+}
+function tone(t, from, to, peak, dur) {
+  const o = actx.createOscillator();
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  o.connect(envelope(t, peak, dur));
+  o.start(t); o.stop(t + dur);
+}
+const ready = () => actx && actx.state === 'running';
+const sfx = {
+  whistle() { if (ready()) tone(actx.currentTime, 500, 1600, .05, .55); },
+  boom() {
+    if (!ready()) return;
+    const t = actx.currentTime;
+    tone(t, 140, 40, .7, .5);             // thump
+    burst(t, 'lowpass', 1400, .8, .6);    // bang
+    for (let i = 0; i < 28; i++)          // crackle
+      burst(t + .15 + Math.random() * .9, 'highpass', 2500 + Math.random() * 3000, .1 + Math.random() * .25, .03);
+  },
+  chime() {
+    if (!ready()) return;
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(actx.currentTime + i * .14, f, f, .15, .9));
+  },
+  pop() { if (ready()) tone(actx.currentTime, 300, 900, .25, .15); }
+};
 
 /* ---------- background stars + effects ---------- */
 function fit(c) {
@@ -220,6 +300,7 @@ const fx = {
     const loop = t => {
       if (t > next) {
         next = t + 450;
+        sfx.whistle();
         rockets.push({ x: innerWidth * (.15 + Math.random() * .7), y: innerHeight, end: innerHeight * (.1 + Math.random() * .35), c: colors[Math.random() * 5 | 0] });
       }
       x.clearRect(0, 0, innerWidth, innerHeight);
@@ -227,6 +308,7 @@ const fx = {
         r.y -= 9;
         x.fillStyle = r.c; x.fillRect(r.x - 1, r.y, 2, 12);
         if (r.y > r.end) return true;
+        sfx.boom();
         for (let i = 0; i < 80; i++) {
           const a = i / 80 * 6.283, v = 1 + Math.random() * 4;
           sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: r.c });
@@ -260,6 +342,7 @@ const fx = {
         r: .6 + Math.random() * 1.8, d: Math.random() * 1500, p: Math.random() * 7,
         c: ['#fff', '#ffc2d6', '#ff8fb1', '#ffe3a6'][i % 4] };
     });
+    sfx.chime();
     let t0, told = false;
     const loop = t => {
       t0 ??= t; const e = t - t0;
@@ -328,6 +411,7 @@ addEventListener('pointerup', e => {
   if (Math.abs(dx) > 40) $('cards').scrollBy({ left: -Math.sign(dx) * $('cards').clientWidth * .84, behavior: 'smooth' });
 });
 $('seal').onclick = () => {
+  sfx.pop();
   $('env').classList.add('open');
   setTimeout(() => { $('paper').style.display = 'block'; $('afterLetter').style.display = 'inline-block'; }, 800);
 };
@@ -346,10 +430,11 @@ function heart() {
 $('replay').onclick = () => { resetLetter(); playSong(); show('journey'); };
 
 const rupees = p => p % 100 ? (p / 100).toFixed(2) : String(p / 100);
-let price = 9900;
+let price = BASE_PRICE, coupon = '';
 const linkFor = id => `${location.href.split(/[?#]/)[0]}?g=${id}`;
 function showPrice() {
-  $('price').innerHTML = price < 9900 ? `<s>₹99</s>₹${rupees(price)}` : '₹99';
+  const full = '₹' + rupees(BASE_PRICE);
+  $('price').innerHTML = price < BASE_PRICE ? `<s>${full}</s>₹${rupees(price)}` : full;
   $('payBtn').textContent = price ? 'Buy now ₹' + rupees(price) : 'Get my link free';
 }
 function unlock() {
@@ -359,19 +444,15 @@ function unlock() {
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent('A New Year surprise for you 🎆 ' + paidLink);
   $('pay').style.display = 'none';
   $('shared').style.display = 'block';
+  $('copy').textContent = 'Copy link';
 }
-async function applyCode(code) {
-  const r = await db('apply_coupon', { p_id: greetingId, p_code: code });
-  price = r.price; showPrice();
-  return r;
-}
-$('apply').onclick = async () => {
-  $('payErr').textContent = '';
-  try {
-    await save();
-    const r = await applyCode($('code').value);
-    if (!r.valid) $('payErr').textContent = 'That code is not valid';
-  } catch (e) { $('payErr').textContent = e.message; }
+$('apply').onclick = () => {
+  const code = $('code').value.trim().toUpperCase();
+  const valid = Object.hasOwn(COUPONS, code);
+  coupon = valid ? code : '';
+  price = valid ? COUPONS[code](BASE_PRICE) : BASE_PRICE;
+  showPrice();
+  $('payErr').textContent = valid ? '' : 'That code is not valid';
 };
 function loadCheckout() {
   return new Promise((ok, no) => {
@@ -382,27 +463,42 @@ function loadCheckout() {
     document.head.append(el);
   });
 }
+async function markPaid(id, paymentId) {
+  for (let tries = 1; ; tries++) {
+    try {
+      if (!await db('unlock_greeting', { p_id: id, p_payment_id: paymentId })) throw new Error('Could not unlock');
+      break;
+    } catch (e) {
+      if (tries === 3) throw e;
+      await new Promise(r => setTimeout(r, 1500 * tries));
+    }
+  }
+  store.set({ pending: null });
+  unlock();
+}
 $('payBtn').onclick = async () => {
   $('payErr').textContent = '';
   $('payBtn').disabled = true;
+  const done = msg => { $('payBtn').disabled = false; if (msg) $('payErr').textContent = msg; };
   try {
     await save();
-    if (!price) { $('payBtn').disabled = false; return unlock(); }
+    const id = greetingId;
+    if (!price) { await markPaid(id, 'FREE:' + coupon); return done(); }
     await loadCheckout();
     const rz = new Razorpay({
       key: RAZORPAY_KEY_ID, amount: price, currency: 'INR',
       name: 'New Year Surprise', description: 'For ' + data.to, theme: { color: '#e4528a' },
       handler: async res => {
-        try {
-          if (!await db('confirm_payment', { p_id: greetingId, p_payment_id: res.razorpay_payment_id })) throw new Error('Could not unlock');
-          unlock();
-        } catch (e) { $('payErr').textContent = e.message + '. Payment ID: ' + res.razorpay_payment_id; }
-      }
+        // remember the payment first, so a reload can still unlock the link
+        store.set({ pending: { id, paymentId: res.razorpay_payment_id } });
+        try { await markPaid(id, res.razorpay_payment_id); done(); }
+        catch (e) { done(e.message + '. Payment ID: ' + res.razorpay_payment_id); }
+      },
+      modal: { ondismiss: () => { if (!paidLink) done(); } }
     });
     rz.on('payment.failed', r => $('payErr').textContent = r.error.description);
     rz.open();
-  } catch (e) { $('payErr').textContent = e.message; }
-  $('payBtn').disabled = false;
+  } catch (e) { done(e.message); }
 };
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(paidLink); } catch { $('link').select(); document.execCommand('copy'); }
@@ -418,7 +514,7 @@ function save() {
     $('payErr').textContent = 'Saving your surprise…';
     const id = uid(), list = photos.filter(Boolean);
     await Promise.all(list.map((p, i) => upload(`${id}/${i + 1}.jpg`, p.blob)));
-    await db('create_greeting', { p_id: id, p_from: data.from, p_to: data.to, p_letter: data.letter, p_memories: list.map(() => '') });
+    await db('create_greeting', { p_id: id, p_data: { from: data.from, to: data.to, letter: data.letter, memories: list.map(() => '') } });
     greetingId = id; store.set({ greetingId: id, link: null });
     $('payErr').textContent = '';
   })().finally(() => saving = null);
@@ -478,7 +574,7 @@ $('f').onsubmit = e => {
   e.preventDefault();
   const list = photos.filter(Boolean);
   if (list.length < 2) return void ($('formErr').textContent = 'Please add at least 2 photos.');
-  greetingId = null; paidLink = ''; price = 9900; $('code').value = ''; $('payErr').textContent = '';
+  greetingId = null; paidLink = ''; price = BASE_PRICE; coupon = ''; $('payBtn').disabled = false; $('code').value = ''; $('payErr').textContent = '';
   playSong();
   start({ from: $('from').value.trim(), to: $('to').value.trim(), letter: $('letter').value.trim(), photos: list.map(p => p.url) });
 };
@@ -487,6 +583,10 @@ $('f').onsubmit = e => {
 (async () => {
   const g = new URLSearchParams(location.search).get('g');
   if (!g) {
+    const p = store.get().pending; // paid, but the unlock did not finish
+    if (p) try {
+      if (await db('unlock_greeting', { p_id: p.id, p_payment_id: p.paymentId })) store.set({ greetingId: p.id, pending: null });
+    } catch {}
     const id = store.get().greetingId;
     if (id) try {
       const r = await db('get_greeting', { p_id: id });
